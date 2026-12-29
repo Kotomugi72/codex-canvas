@@ -1,14 +1,14 @@
 // 只接受壁纸和毛玻璃参数。旧版颜色字段不参与预览、保存和样式生成。
 (() => {
   const defaults={enabled:true,shared:true};
-  const layout={opacity:30,blur:0,reading:42,x:50,y:44,side:62,sideBlur:22,input:83,inputBlur:18,liquid:true,contain:false};
+  const layout={opacity:30,blur:0,reading:42,x:50,y:44,zoom:100,side:62,sideBlur:22,input:83,inputBlur:18,liquid:true,contain:false};
   function read(base,raw={}) {
     const s={...base};
     for (const [key,value] of Object.entries(base)) {
       if (typeof value==='boolean' && typeof raw[key]==='boolean') s[key]=raw[key];
       if (typeof value==='number' && Number.isFinite(raw[key])) {
-        const max=/blur/i.test(key)?36:100;
-        s[key]=Math.round(Math.min(max,Math.max(0,raw[key])));
+        const max=key==='zoom'?200:/blur/i.test(key)?36:100;
+        s[key]=Math.round(Math.min(max,Math.max(key==='zoom'?100:0,raw[key])));
       }
     }
     return s;
@@ -39,16 +39,22 @@
   }
 
   // 同一张样式表携带两页的数值，由 Codex 当前窗口的结构选择。
-  function layoutVars(p,prefix) {
+  function layoutVars(p,prefix,aspect) {
+    // 放大时按铺满视口所需的长边计算宽度。玻璃与壁纸共用坐标，窗口缩放不需要脚本监听。
+    let size=p.contain?'contain':'cover';
+    if (!p.contain && p.zoom>100 && Number.isFinite(aspect) && aspect>0) {
+      size='calc(max(var(--cc-width,100vw),var(--cc-height,100vh) * '+aspect+') * '+p.zoom/100+') auto';
+    }
     const values={blur:p.blur+'px',side:p.side+'%','side-blur':p.sideBlur+'px',input:p.input+'%',
-      'input-blur':p.inputBlur+'px',liquid:+p.liquid,size:p.contain?'contain':'cover',position:p.x+'% '+p.y+'%'};
+      'input-blur':p.inputBlur+'px',liquid:+p.liquid,size,position:p.x+'% '+p.y+'%'};
     return Object.entries(values).map(([k,v])=>'--cc-'+prefix+k+':'+v+';').join('');
   }
   function variables(raw) {
     const s=clean(raw);
     const home=pageSettings(s,'home'),chat=pageSettings(s,'chat');
     return ':root{--cc-home:'+home.opacity+'%;--cc-chat:'+chat.opacity+'%;--cc-reading:'+chat.reading+'%;'
-      +layoutVars(home,'')+layoutVars(chat,'chat-')+'}';
+      + '--cc-luma:'+(Number.isFinite(raw.art?.light)?Math.min(1,Math.max(0,raw.art.light)):.65)+';'
+      +layoutVars(home,'',raw.art?.aspect)+layoutVars(chat,'chat-',raw.art?.aspect)+'}';
   }
   // 0.1.3 可以独立设置两页浓度，其余字段暂时沿用对话页，完整两套参数一起保存。
   function legacySettings(s) {

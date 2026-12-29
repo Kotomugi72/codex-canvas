@@ -29,6 +29,41 @@ try {
   }
   await page.setViewportSize({width:1020,height:670});
   assert.equal(await alpha(),'0.3');
+  // 取景在原有画布上进行，拖动取消不落盘，确认后可重开恢复。
+  const value=async id=>Number(await page.inputValue('#'+id));
+  const frame=page.locator('#frame');
+  const rect=await frame.boundingBox();
+  const cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  await page.fill('#zoom','150');
+  assert.deepEqual(await page.evaluate(()=>['#root','.composer'].map(selector=>
+    parseFloat(getComputedStyle(document.querySelector(selector),'::before').backgroundSize))),[3007.5,3007.5]);
+  await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+30,cy+15,{steps:5});
+  assert(await value('x')<50 && await value('y')<44);
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.canvasPrefs).common.x),50);
+  await page.keyboard.press('Escape');await page.mouse.up();
+  assert.deepEqual([await value('x'),await value('y')],[50,44]);
+  await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+rect.width,cy);await page.mouse.up();
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#name').textContent);
+  assert.deepEqual([await value('zoom'),await value('x')],[150,0]);
+  await frame.press('Shift+ArrowLeft');assert.equal(await value('x'),10);
+  await page.click('[data-fit=contain]');assert(!await page.isVisible('#zoom'));
+  await page.click('[data-fit=cover]');assert.equal(await value('zoom'),150);
+  await page.click('#expand');assert((await frame.boundingBox()).width>rect.width);
+  await page.keyboard.press('Escape');assert.deepEqual(await frame.boundingBox(),rect);
+  await page.click('#center');assert.deepEqual([await value('x'),await value('y'),await value('zoom')],[50,50,100]);
+  // 在深色模式下切换壁纸，校验关掉特效时的底色以及减少动态效果。
+  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+  await page.click('[data-view=chat]');
+  await page.fill('#opacity','48');await page.fill('#blur','6');await page.fill('#input','36');
+  await snap('panel-dark');
+  assert.equal(await page.locator('#views').evaluate(e=>getComputedStyle(e,'::before').transitionDuration),'0s');
+  await page.click('#enabled');
+  assert.equal(await page.locator('.composer').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(48, 50, 56)');
+  assert(!await page.isVisible('#zoom'));
+  await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
+  await page.click('[data-view=home]');await page.click('#reset');
+  console.log('取景、拖动取消、缩放恢复、键盘、深色与减少动态效果通过');
   await page.click('#shared');
   await page.click('[data-view=chat]');
   await snap('panel-chat');

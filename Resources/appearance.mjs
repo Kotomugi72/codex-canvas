@@ -1,6 +1,7 @@
 // 仅在 Canvas 的私有目录读取本机样式。壁纸数据与所有可执行代码仍由应用包提供。
 import {lstatSync,readFileSync,watch} from 'node:fs';
-export const styleName='wallpaper-v1.css';
+// 旧版热更新还会改写预览布局。两代样式独立存放，回退时仍可继续使用原文件。
+export const styleName='wallpaper-v2.css';
 
 // 只接收本项目的纯 CSS，不让样式更新引入脚本、外部图片、字体或其他样式表。
 export function checkStyle(text) {

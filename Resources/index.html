@@ -16,19 +16,21 @@
 <!-- 预览全部使用本地示例文字，与实际会话无关。 -->
 <header>
   <img class="mark" src="Mark.png" alt="" width="38" height="38">
-  <b>Codex Canvas</b><span class="sub">壁纸设置</span>
+  <b>Codex Canvas</b>
   <div class="grow"></div>
   <button id="enabled" class="switch" role="switch" aria-checked="true" title="关闭后恢复 Codex 原有外观，保留连接">启用壁纸 <i></i></button>
 </header>
 <div class="workspace">
-  <section class="left">
+  <section class="left" aria-label="壁纸预览">
     <div class="row top">
-      <h2>效果预览</h2>
-      <div id="views" class="seg" aria-label="预览模式">
-        <button data-view="home">首页</button><button data-view="chat">对话</button><button data-view="photo">原图</button>
+      <div id="views" class="seg" role="group" aria-label="预览模式">
+        <button data-view="home"><i class="icon" data-icon="home"></i>首页</button>
+        <button data-view="chat"><i class="icon" data-icon="chat"></i>对话</button>
+        <button data-view="photo"><i class="icon" data-icon="photo"></i>原图</button>
       </div>
+      <button class="simple" id="expand" aria-pressed="false" title="放大预览，按 Esc 返回"><i class="icon" data-icon="expand"></i><span>放大预览</span></button>
     </div>
-    <div class="frame" id="frame">
+    <div class="frame" id="frame" role="group" aria-label="壁纸取景" aria-describedby="panHint" tabindex="0">
       <div id="root">
         <div class="mock" data-app-shell-frame>
           <aside data-app-shell-leading-sidebar>
@@ -62,9 +64,22 @@
           </main>
         </div>
       </div>
-      <img id="original" alt="当前壁纸" hidden>
+      <img id="original" alt="当前壁纸" draggable="false" hidden>
+    </div>
+    <!-- 取景只操作底图。扩大预览时保留缩放和复位入口。 -->
+    <div class="row crop">
+      <span id="panHint">拖动壁纸调整取景</span>
+      <div class="grow"></div>
+      <div class="row" id="zoomTools">
+        <button class="tool" id="less" aria-label="缩小壁纸"><i class="icon" data-icon="minus"></i></button>
+        <input type="range" id="zoom" min="100" max="200" value="100" aria-label="壁纸缩放">
+        <button class="tool" id="more" aria-label="放大壁纸"><i class="icon" data-icon="plus"></i></button>
+        <output id="percent" for="zoom">100%</output>
+      </div>
+      <button class="tool" id="center" aria-label="重置取景" title="重置缩放和位置"><i class="icon" data-icon="center"></i></button>
     </div>
     <div class="row details">
+      <img id="thumb" alt="" draggable="false">
       <div class="info"><b id="name"></b><span id="size"></span></div>
       <button class="simple" id="defaultImage" hidden>用回内置图</button>
       <button class="button" id="choose"><i class="icon" data-icon="photo"></i>更换图片</button>
@@ -72,21 +87,29 @@
     </div>
   </section>
   <!-- 所有滑块均可用方向键微调，点击选项即时预览。 -->
-  <section class="right">
-    <div class="row top"><h2 id="wallTitle">共用壁纸设置</h2><button class="simple" id="reset" title="重置两页的全部参数，保留当前图片"><i class="icon" data-icon="reset"></i>恢复默认</button></div>
-    <button id="shared" class="switch" role="switch" aria-checked="true">首页与对话共用设置 <i></i></button>
-    <div id="wallControls"></div>
-    <div class="row fit">取景<div id="fits" class="seg"><button data-fit="cover">铺满</button><button data-fit="contain">完整</button></div></div>
-    <div id="position"></div>
-    <div class="rule"></div>
-    <div id="glass"></div>
-    <div class="row fit">
-      <h2>输入框</h2>
-      <div class="seg" id="materials" role="group" aria-label="输入框材质">
-        <button data-material="frost">磨砂</button><button data-material="liquid">液态玻璃</button>
-      </div>
+  <section class="right" aria-label="壁纸设置">
+    <div class="section">
+      <div class="row top"><h2 id="wallTitle">共用壁纸设置</h2><button class="simple" id="reset" title="重置两页的全部参数，保留当前图片"><i class="icon" data-icon="reset"></i>恢复默认</button></div>
+      <button id="shared" class="switch" role="switch" aria-checked="true">首页与对话共用设置 <i></i></button>
     </div>
-    <div id="composerControls"></div>
+    <div class="section">
+      <div class="row fit"><h3><i class="icon" data-icon="photo"></i>壁纸</h3><div id="fits" class="seg" role="group" aria-label="取景"><button data-fit="cover">铺满</button><button data-fit="contain">完整</button></div></div>
+      <div id="wallControls"></div>
+      <div id="position"></div>
+    </div>
+    <div class="section">
+      <h3><i class="icon" data-icon="layout"></i>两侧栏</h3>
+      <div id="glass"></div>
+    </div>
+    <div class="section">
+      <div class="row fit">
+        <h3><i class="icon" data-icon="compose"></i>输入框</h3>
+        <div class="seg" id="materials" role="group" aria-label="输入框材质">
+          <button data-material="frost">磨砂</button><button data-material="liquid">液态玻璃</button>
+        </div>
+      </div>
+      <div id="composerControls"></div>
+    </div>
   </section>
 </div>
 <footer><i class="status"></i><span id="note" role="status"></span><div class="grow"></div><button id="launch" class="primary">启动 Codex</button></footer>

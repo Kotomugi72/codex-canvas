@@ -1,10 +1,12 @@
-Codex Canvas 0.1.10 · modified by Kotomugi72, 2026-12-29 · GPL-3.0-only
+Codex Canvas 0.2.0 · modified by Kotomugi72, 2026-12-29 · GPL-3.0-only
 https://github.com/Kotomugi72/codex-canvas
 
 Independent macOS wallpaper utility based on concepts and adaptations from
 Codex Prism for macOS (https://github.com/YZLSHAKE/codex-prism-mac/tree/v0.3.8).
 Changes include the native settings panel, preview, private pipe lifecycle,
 wallpaper selectors, glass surfaces, local style reload and update recovery.
+Version 0.2.0 adds direct wallpaper framing, a redesigned settings panel,
+brightness-aware glass highlights, and reduced-motion and contrast support.
 This project is not affiliated with OpenAI or endorsed by upstream maintainers.
 
 Default wallpaper (Resources/Default.png) · Liz and the Blue Bird fan art

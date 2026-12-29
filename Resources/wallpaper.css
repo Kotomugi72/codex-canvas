@@ -95,7 +95,7 @@ html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
 @container style(--cc-side-blur: 0px) or style(--cc-side-blur: var(--cc-blur)) or style(--cc-blur >= var(--cc-side-blur)) {
   #root aside, #root [data-app-shell-titlebar], #root [data-app-shell-left-panel-appearance],
   #root [data-app-shell-leading-sidebar], #root .app-shell-left-panel {
-    --cc-frost:none;
+    --cc-frost:none !important;
     html[data-theme=dark] & {
       --cc-glass:color-mix(in srgb,var(--cc-bg) var(--cc-side),rgb(0 0 0 / 30%));
     }
@@ -119,12 +119,16 @@ html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
     backdrop-filter:var(--cc-tab-filter) !important;
   }
 }
-#root:has(aside[data-app-shell-focus-area="right-panel"]) [data-app-shell-titlebar]
-  [data-app-shell-panel-header],
-#root:has(aside[data-app-shell-focus-area="right-panel"]) [data-app-shell-titlebar]
-  [data-app-shell-focus-area="right-panel"]:not(button,[data-app-shell-workspace-layout-toggle],[aria-hidden="true"]) {
-  background:var(--cc-tab-fill,var(--cc-bg)) !important;
-  backdrop-filter:var(--cc-tab-filter,none) !important;
+/* 右栏标题会裁去末端按钮的宽度。给独立的按钮区接上同一底色，嵌套的标签行不再叠第二层玻璃。 */
+#root:has(aside[data-app-shell-focus-area="right-panel"]:not([hidden],[inert],[aria-hidden="true"])) [data-app-shell-titlebar] {
+  & [data-app-shell-panel-header],
+  & [data-app-shell-focus-area="right-panel"]:not(button,[data-app-shell-workspace-layout-toggle],[inert],[aria-hidden="true"],
+    [data-app-shell-focus-area="right-panel"] *,[data-app-shell-panel-header] *),
+  & > :has(> [data-app-shell-focus-area="right-panel"]:not([hidden],[inert],[aria-hidden="true"]))
+    ~ [data-app-shell-header-slot="end"]:not([inert],[aria-hidden="true"]) > [data-app-shell-control-edge="right"] {
+    background:var(--cc-tab-fill,var(--cc-bg)) !important;
+    backdrop-filter:var(--cc-tab-filter,none) !important;
+  }
 }
 #root [data-app-shell-left-panel-appearance],
 #root .app-shell-left-panel:has([data-sidebar-navigation-root]):not(:has([data-app-shell-left-panel-appearance])),
@@ -195,15 +199,16 @@ html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
       --cc-photo:calc(var(--cc-tint) * var(--cc-read-through,1));
     }
   }
-  /* 液态玻璃独有的高光和边缘。 */
+  /* 换图时根据缩略图亮度确定边缘反差，滚动时不重新采样。底图不透明度独立于反光。 */
   @container style(--cc-liquid: 1) {
     &[data-composer-surface-variant] {
-      --cc-light:1;
-      --cc-rim:rgb(35 43 66 / 15%);
-      --cc-shade:rgb(35 43 66 / 17%);
+      --cc-photo:calc(var(--cc-alpha) * (1 - var(--cc-input) / 100%));
+      --cc-light:calc(.72 + .28 * var(--cc-luma,.65));
+      --cc-rim:rgb(35 43 66 / calc(.10 + .10 * var(--cc-luma,.65)));
+      --cc-shade:rgb(28 39 60 / calc(.12 + .08 * var(--cc-luma,.65)));
     }
     html[data-theme=dark] &[data-composer-surface-variant] {
-      --cc-light:.30;
+      --cc-light:calc(.42 - .15 * var(--cc-luma,.65));
       --cc-rim:rgb(0 0 0 / 36%);
       --cc-shade:rgb(0 0 0 / 38%);
     }
@@ -214,7 +219,7 @@ html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
       box-shadow:var(--cc-edge),0 2px 5px -2px var(--cc-shade),0 9px 26px -7px var(--cc-shade) !important;
       /* 深色输入框只减弱内侧壁纸，保留文字、附件和控件的原始颜色。 */
       html[data-theme=dark] &[data-composer-overflow]::before,
-      html[data-theme=dark] &[data-composer-body]::before {opacity:calc(var(--cc-alpha) * .48)}
+      html[data-theme=dark] &[data-composer-body]::before {opacity:calc(var(--cc-photo) * .48)}
       /* 斜向高光、内沿和底部反射都留在倒角内。 */
       &[data-composer-overflow]::after, &[data-composer-body]::after {
         content:"";
@@ -222,9 +227,9 @@ html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
         background:
           radial-gradient(85% 170% at 0 -80%,rgb(255 255 255 / calc(.76 * var(--cc-light))),transparent 82%),
           radial-gradient(62% 145% at 105% 140%,rgb(255 255 255 / calc(.61 * var(--cc-light))),transparent 78%),
-          linear-gradient(164deg,transparent 32%,rgb(90 105 139 / 5%) 66%,transparent 89%),
-          color-mix(in srgb,var(--cc-bg) var(--cc-input),transparent);
+          linear-gradient(164deg,transparent 32%,rgb(90 105 139 / 5%) 66%,transparent 89%);
         background-clip:padding-box;
+        opacity:.78;
         box-shadow:
           0 0 0 .5px var(--cc-rim),
           inset 2px 2px 2px -2px rgb(255 255 255 / var(--cc-light)),
@@ -232,13 +237,32 @@ html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
           inset 0 -3px 5px -3px var(--cc-shade),
           inset 0 0 12px rgb(255 255 255 / calc(.53 * var(--cc-light)));
       }
+      /* 焦点只渐显内沿高光，外轮廓瞬时切换，避免每帧重绘大面积阴影。 */
       &[data-composer-body]:focus-within, &[data-composer-overflow]:focus-within {
-        box-shadow:var(--cc-edge),0 3px 7px -3px var(--cc-shade),0 14px 32px -5px var(--cc-shade) !important;
+        box-shadow:var(--cc-edge),0 0 0 1px var(--cc-rim),0 9px 26px -7px var(--cc-shade) !important;
+        &::after {opacity:1}
       }
-      @media (prefers-reduced-motion:no-preference) {transition:box-shadow .22s ease}
+      @media (prefers-reduced-motion:no-preference) {
+        &[data-composer-overflow]::after, &[data-composer-body]::after {transition:opacity .15s ease-out}
+      }
       @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
         &[data-composer-overflow]::after, &[data-composer-body]::after {content:none}
       }
+    }
+  }
+}
+
+/* 辅助功能优先。提高原有底色遮盖度，不为正文或控件增加文字阴影。 */
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  #root:has([data-app-shell-main-surface],[data-composer-surface-variant]) {
+    --cc-side:100% !important;
+    --cc-input:100% !important;
+    --cc-frost:none;
+    --cc-alpha:0% !important;
+    &::before {content:none}
+    & [data-composer-surface-variant]:not([data-composer-surface-variant=inline]) {
+      --composer-layout-surface-backdrop-filter:none !important;
+      --cc-rim:currentColor;
     }
   }
 }

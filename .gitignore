@@ -10,6 +10,7 @@ node_modules/
 # 用户偏好、运行状态与本地证书
 settings.json
 wallpaper-v1.css
+wallpaper-v2.css
 session.sock
 .env*
 *.p12

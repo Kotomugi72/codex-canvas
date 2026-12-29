@@ -132,9 +132,13 @@ export function styling(proc, report, match=eligible) {
   }
   send('Target.setDiscoverTargets',{discover:true,filter:[{type:'page'}]}).catch(()=>report('error'));
   return (raw, media, appearance='')=>{
-    const s=CanvasModel.clean(raw);
-    image=s.enabled ? media : '';
-    settings=s.enabled ? CanvasModel.variables(s)+(appearance||template) : '';
+    // 图片亮度和比例仅用于渲染，参数校验由 variables 统一执行。
+    const nextImage=raw.enabled===false ? '' : media;
+    const nextRules=raw.enabled===false ? '' : CanvasModel.variables(raw)+(appearance||template);
+    // 切换预览页或保存相同参数时，避免向所有已连接窗口重新发送整份 CSS。
+    if (nextImage===image && nextRules===settings && revision) return;
+    image=nextImage;
+    settings=nextRules;
     revision++;
     for (const page of pages.values()) paint(page);
   };

@@ -142,6 +142,17 @@ try {
       update({common:{...common,opacity:60}});
       await checkStyle(60);
       assert.equal(file('pictures'),writes);
+      // 改变取景时只发送参数。单独切换预览页不应更新实际窗口。
+      const framed={common:{...common,zoom:150},art:{aspect:1.94,light:.82}};
+      update(framed);
+      await until(()=>file('framed')==='true','接收取景和亮度');
+      const rules=file('rules');
+      update({...framed,page:'chat'});
+      update({common:{...common,opacity:61}});
+      await checkStyle(61);
+      assert.equal(file('rules'),rules+'+');
+      assert.equal(file('pictures'),writes);
+      console.log('缩放和亮度经模拟管道生效，纯预览切换不重复下发样式');
       update({common,shared:false,pages:{home:{blur:0},chat:common}});
       await until(()=>file('format')==='png','首页清晰模式恢复原图');
       update({common});

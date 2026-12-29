@@ -93,6 +93,12 @@ try {
   const cdp=await page.context().newCDPSession(page);
   await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-transparency',value:'reduce'}]});
   assert.equal(await layer(),'none');
+  // 增强对比度时保留输入功能，壁纸和侧栏滤镜都应退出绘制。
+  await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-contrast',value:'more'}]});
+  assert.deepEqual(await page.locator('#root').evaluate(el=>[
+    getComputedStyle(el,'::before').content,getComputedStyle(el).getPropertyValue('--cc-frost').trim(),
+    getComputedStyle(el).getPropertyValue('--cc-input').trim()
+  ]),['none','none','100%']);
   assert.deepEqual(errors,[]);
   console.log('深浅、输入、窄屏、行内编辑器、控件点击及降低透明度通过');
 } finally {await browser.close()}

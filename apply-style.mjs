@@ -18,7 +18,7 @@ if (action==='--reset') {
   const staging=target+'.'+process.pid+'.tmp';
   writeFileSync(staging,css,{mode:0o600,flag:'wx'});
   renameSync(staging,target);
-  console.log('已发布本地样式。Canvas 0.1.9 及兼容版本会在当前会话或下次启动时读取。');
+  console.log('已发布本地样式。Canvas 0.2.0 及兼容版本会在当前会话或下次启动时读取。');
 } else {
   console.error('用法  node apply-style.mjs --apply  或  node apply-style.mjs --reset');
   process.exitCode=1;

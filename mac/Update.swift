@@ -4,8 +4,8 @@ import AppKit
 enum CanvasUpdate {
     static let installed = URL(fileURLWithPath: "/Applications/Codex Canvas.app", isDirectory: true)
     static let id = "local.codexcanvas.wallpaper"
-    static let version = "0.1.10"
-    static let previous = ["0.1.3","0.1.4","0.1.5","0.1.6","0.1.7","0.1.8","0.1.9"]
+    static let version = "0.2.0"
+    static let previous = ["0.1.3","0.1.4","0.1.5","0.1.6","0.1.7","0.1.8","0.1.9","0.1.10"]
     static func error(_ text: String) -> NSError {
         NSError(domain: "CanvasUpdate", code: 1, userInfo: [NSLocalizedDescriptionKey:text])
     }

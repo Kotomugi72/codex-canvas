@@ -28,7 +28,12 @@ input.setEncoding('utf8').on('data',chunk=>{
       if (params.styleSheetId===1) {
         appendFileSync('pictures','+');
         writeFileSync('format',params.text.match(/data:image\/(\w+)/)?.[1]||'off');
-      } else writeFileSync('version',params.text.match(/--cc-test:(\d+)/)?.[1]||(params.text?'local':'off'));
+      } else {
+        // 每个加号代表一次参数表写入，只报告是否包含本次测试的缩放与亮度。
+        appendFileSync('rules','+');
+        writeFileSync('framed',String(params.text.includes(' * 1.5) auto') && params.text.includes('--cc-luma:0.82;')));
+        writeFileSync('version',params.text.match(/--cc-test:(\d+)/)?.[1]||(params.text?'local':'off'));
+      }
     }
     send({id,result});
   }
