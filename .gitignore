@@ -1,0 +1,16 @@
+# 构建、测试和本地依赖
+.build/
+dist/
+node_modules/
+*.app/
+*.zip
+*.log
+.DS_Store
+
+# 用户偏好、运行状态与本地证书
+settings.json
+wallpaper-v1.css
+session.sock
+.env*
+*.p12
+*.pem

@@ -1,0 +1,244 @@
+/* Codex Canvas · 2026-12-29 · 参考 Codex Prism for macOS 调整壁纸分层与界面选择器，见 NOTICE。 */
+/* 优先检查靠近文档末尾的输入框，没有输入框时再检查工作区。 */
+#root:has([data-composer-surface-variant], [data-app-shell-main-surface]) {
+  --cc-bg: var(--codex-base-surface, var(--color-surface, #f9f9f7));
+  --cc-alpha: var(--cc-home);
+  --cc-glass:color-mix(in srgb,var(--cc-bg) var(--cc-side),transparent);
+  --cc-frost:blur(var(--cc-side-blur)) saturate(1.08);
+  html[data-theme=dark] & {--cc-frost:blur(var(--cc-side-blur)) saturate(1.08) brightness(.7)}
+  isolation: isolate;
+  background: var(--cc-bg) !important;
+}
+#root:has([data-composer-surface-variant], [data-app-shell-main-surface])::before {
+  content:"";
+  /* 只有工作区内部的对话滚动，壁纸留在根层，避免切窗时额外合成固定图层。 */
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-position:var(--cc-position);
+  background-size:var(--cc-size);
+  background-repeat:no-repeat;
+  filter:blur(var(--cc-blur));
+  opacity:var(--cc-alpha);
+}
+
+/* 主区独立判断首页和对话。右侧标签及缓存中的消息不能切换主区的参数。 */
+#root:has(:is([data-turn-transcript],[data-user-message-bubble],[data-chatgpt-conversation-turn],
+  [data-conversation-role],[data-live-response-surface],[data-thread-scroll-footer]):not([hidden] *,
+  [data-app-shell-active-page="false"] *,[hidden],aside[data-app-shell-focus-area="right-panel"] *,
+  [data-app-shell-tab-panel-controller][data-tab-id^="sidechat:"] *,[data-work-side-chat="true"] *)) {
+  --cc-alpha:var(--cc-chat);
+  --cc-blur:var(--cc-chat-blur);
+  --cc-position:var(--cc-chat-position);
+  --cc-size:var(--cc-chat-size);
+  --cc-side:var(--cc-chat-side);
+  --cc-side-blur:var(--cc-chat-side-blur);
+  --cc-liquid:var(--cc-chat-liquid);
+  --cc-input:var(--cc-chat-input);
+  --cc-input-blur:var(--cc-chat-input-blur);
+  /* 主区和分离的标题共用一张横向渐变。悬浮标题下已有正文衬底，避免叠加两次。 */
+  --cc-read-through:calc(1 - var(--cc-reading) / 100%);
+  --cc-paper:color-mix(in srgb,var(--cc-bg) var(--cc-reading),transparent);
+  --cc-column:linear-gradient(90deg,
+    transparent calc(50% - 43rem),var(--cc-paper) calc(50% - 24rem),
+    var(--cc-paper) calc(50% + 24rem),transparent calc(50% + 43rem));
+  --cc-sheet:var(--cc-column);
+  html[data-theme=dark] & {--cc-sheet:var(--cc-column),var(--cc-column)}
+  & [data-app-shell-titlebar], & [data-app-shell-main-titlebar] {background:transparent !important}
+  & [data-app-shell-main-pane] {background-image:var(--cc-sheet) !important}
+  /* 主区外边距和工作区内边距都可能为标题腾出空间。只在这两种布局里补上衬底。 */
+  &:has([data-app-shell-main-surface][class~="mt-(--app-shell-titlebar-height)"],
+        [class~="pt-(--app-shell-header-height)"] > [data-app-shell-main-pane]) {
+    & [data-app-shell-main-titlebar] {background-image:var(--cc-sheet) !important}
+    /* 分离标题与正文已经共用衬底，不在分界处再加渐变。 */
+    & [data-app-shell-main-pane] [data-app-shell-fade] {background:none !important}
+  }
+  /* 只淡掉标题下的横线。保留竖向分栏边界、拖动区域和工具按钮。 */
+  & [data-app-shell-titlebar]::after, & [data-app-shell-main-titlebar]::after,
+  & [data-app-shell-header-divider],
+  & [data-app-shell-titlebar] > [aria-hidden="true"].border-b-hairline {border-color:transparent !important}
+  & [data-app-shell-main-pane] > [class~="mt-(--app-shell-main-content-frame-top-offset)"] {border-top-color:transparent !important}
+}
+
+/* macOS 在背板的 ::before 画实色，::after 负责描边。标签工作区另有一层底色。
+   工作区是主表面下的 div，先按标签筛选，避免为每个正文节点检查子元素。 */
+#root [data-app-shell-frame],
+#root [data-app-shell-surface-backing],
+#root [data-app-shell-main-surface],
+#root [data-app-shell-surface-backing]::before,
+#root [data-app-shell-main-surface] > div:has(> [data-app-shell-main-pane])::before,
+html.electron-opaque #root .dashboard-data-surface:has([data-app-shell-frame]) {
+  background:transparent !important;
+}
+/* 悬浮标题只做静态渐隐，避免对从标题下滚过的每一行做全宽模糊。 */
+#root [data-app-shell-main-surface] [data-app-shell-fade] {
+  background:linear-gradient(color-mix(in srgb,var(--cc-bg) 48%,transparent),transparent) !important;
+  backdrop-filter:none;
+}
+
+/* 用轻微静态渐变替代输入框底部的全宽实时模糊，保留不透明确认面板。 */
+@media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+  /* 两种页脚都带 class，给嵌套伪元素保留这个条件以跳过无关节点。 */
+  #root [class]:is(.absolute,[class*="footer-"]):has(> [data-thread-scroll-footer] [data-thread-composer-backdrop] [data-composer-body]):not(:has([data-thread-footer-opaque])) {
+    &[class]::before {
+      inset-inline:0 !important;
+      bottom:0 !important;
+      background:linear-gradient(transparent,color-mix(in srgb,var(--cc-bg) 4%,transparent)) !important;
+    }
+    &[class]::after {content:none !important}
+  }
+}
+
+/* 两侧栏需要的模糊不超过壁纸时，直接透出底图，避免滚动时再次采样。
+   等值和零值也适用于仅支持等值查询的预览引擎。深色用半透明黑色保留原有压暗幅度。 */
+@container style(--cc-side-blur: 0px) or style(--cc-side-blur: var(--cc-blur)) or style(--cc-blur >= var(--cc-side-blur)) {
+  #root aside, #root [data-app-shell-titlebar], #root [data-app-shell-left-panel-appearance],
+  #root [data-app-shell-leading-sidebar], #root .app-shell-left-panel {
+    --cc-frost:none;
+    html[data-theme=dark] & {
+      --cc-glass:color-mix(in srgb,var(--cc-bg) var(--cc-side),rgb(0 0 0 / 30%));
+    }
+  }
+}
+
+/* 只有可见的右侧对话使用玻璃。独立的文件、差异标签栏沿用内容区原色。 */
+#root:has(aside[data-app-shell-focus-area="right-panel"]
+  :is([data-app-shell-tab-panel-controller][data-tab-id^="sidechat:"],
+      [data-app-shell-tab-panel-controller][data-tab-id^="sidechat-loading:"],
+      [data-work-side-chat="true"],[data-app-shell-docked-side-chat="true"]):not(
+        [hidden],[hidden] *,[inert],[inert] *,[aria-hidden="true"],[aria-hidden="true"] *,
+        [data-app-shell-active-page="false"] *)) {
+  & [data-app-shell-titlebar], & aside[data-app-shell-focus-area="right-panel"] {
+    --cc-tab-fill:var(--cc-glass);
+    --cc-tab-filter:var(--cc-frost);
+  }
+  & aside[data-app-shell-focus-area="right-panel"] {
+    --app-shell-panel-background:transparent !important;
+    background:var(--cc-tab-fill) !important;
+    backdrop-filter:var(--cc-tab-filter) !important;
+  }
+}
+#root:has(aside[data-app-shell-focus-area="right-panel"]) [data-app-shell-titlebar]
+  [data-app-shell-panel-header],
+#root:has(aside[data-app-shell-focus-area="right-panel"]) [data-app-shell-titlebar]
+  [data-app-shell-focus-area="right-panel"]:not(button,[data-app-shell-workspace-layout-toggle],[aria-hidden="true"]) {
+  background:var(--cc-tab-fill,var(--cc-bg)) !important;
+  backdrop-filter:var(--cc-tab-filter,none) !important;
+}
+#root [data-app-shell-left-panel-appearance],
+#root .app-shell-left-panel:has([data-sidebar-navigation-root]):not(:has([data-app-shell-left-panel-appearance])),
+#root [data-app-shell-leading-sidebar]:not(:has([data-app-shell-left-panel-appearance])),
+#root [data-app-shell-workspace-row] > aside:has([data-sidebar-navigation-root]):not(:has([data-app-shell-left-panel-appearance])) {
+  background:var(--cc-glass) !important;
+  backdrop-filter:var(--cc-frost) !important;
+}
+/* 桌面端左栏的 ::after 会把背景往主区延伸 1rem。只清除延伸区的填色。 */
+[data-codex-window-type=electron]:not([data-codex-window-chrome=application-menu])
+  #root .app-shell-left-panel:has([data-sidebar-navigation-root])::after {
+  background:transparent !important;
+}
+
+/* 让客户端在输入框实际的圆角表面做毛玻璃，避免外框创建第二个滤镜层。 */
+#root [data-composer-surface-variant]:not(:where([data-composer-surface-variant="inline"])) {
+  --composer-layout-surface-fill:color-mix(in srgb,var(--cc-bg) var(--cc-input),transparent) !important;
+  --composer-layout-surface-backdrop-filter:blur(var(--cc-input-blur)) saturate(1.08) !important;
+}
+/* 没有内层的旧版输入框使用原有的磨砂效果。 */
+#root [data-composer-surface-variant]:not([data-composer-surface-variant="inline"]):not(:has([data-composer-body])) {
+  background:var(--composer-layout-surface-fill) !important;
+  backdrop-filter:var(--composer-layout-surface-backdrop-filter) !important;
+}
+
+/* 两种材质都只模糊同位置的壁纸。对话使用外框，首页使用内部正文。 */
+#root :where([data-composer-surface-variant=default],[data-composer-surface-variant=opaque]):not(:where([data-composer-floating-surface],[data-composer-appearance=discussion])) {
+  /* 模糊为零时，磨砂保留原来的透明效果。 */
+  @container style(--cc-liquid: 1) or (not style(--cc-input-blur: 0px)) {
+    &[data-composer-surface-variant] {--composer-layout-surface-backdrop-filter:none !important}
+    &[data-composer-overflow], &:not(:where([data-composer-overflow])) [data-composer-body] {
+      background:var(--cc-bg) !important;
+      backdrop-filter:none !important;
+      isolation:isolate;
+      /* 伪元素紧邻输入框属性，长对话切换时可以更快排除无关的正文节点。 */
+      &[data-composer-overflow]::before, &[data-composer-body]::before,
+      &[data-composer-overflow]::after, &[data-composer-body]::after {
+        position:absolute;
+        inset:0;
+        z-index:-1;
+        border-radius:inherit;
+        pointer-events:none;
+      }
+      /* 只模糊固定壁纸，按输入框圆角裁切。文字和浮动菜单不参与滤镜。 */
+      &[data-composer-overflow]::before, &[data-composer-body]::before {
+        content:"";
+        background-position:var(--cc-position);
+        background-size:var(--cc-size);
+        background-repeat:no-repeat;
+        background-attachment:fixed;
+        filter:blur(var(--cc-input-blur)) saturate(var(--cc-saturation,1.55));
+        clip-path:border-box;
+        opacity:var(--cc-photo,var(--cc-alpha));
+      }
+      @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+        &[data-composer-overflow]::before, &[data-composer-body]::before {content:none}
+      }
+    }
+  }
+  /* 磨砂保留原生边框和阴影，按正文衬底与输入框的不透明度减弱底图。 */
+  @container style(--cc-liquid: 0) {
+    &[data-composer-surface-variant] {
+      --cc-saturation:1.08;
+      --cc-tint:calc(var(--cc-alpha) * (1 - var(--cc-input) / 100%) * var(--cc-read-through,1));
+      --cc-photo:var(--cc-tint);
+    }
+    html[data-theme=dark] &[data-composer-surface-variant] {
+      --cc-photo:calc(var(--cc-tint) * var(--cc-read-through,1));
+    }
+  }
+  /* 液态玻璃独有的高光和边缘。 */
+  @container style(--cc-liquid: 1) {
+    &[data-composer-surface-variant] {
+      --cc-light:1;
+      --cc-rim:rgb(35 43 66 / 15%);
+      --cc-shade:rgb(35 43 66 / 17%);
+    }
+    html[data-theme=dark] &[data-composer-surface-variant] {
+      --cc-light:.30;
+      --cc-rim:rgb(0 0 0 / 36%);
+      --cc-shade:rgb(0 0 0 / 38%);
+    }
+    /* 两种布局保持相同优先级，让面板的缩略图坐标覆盖默认定位。 */
+    &[data-composer-overflow], &:not(:where([data-composer-overflow])) [data-composer-body] {
+      --cc-edge:inset 1px 1.5px 1px rgb(255 255 255 / var(--cc-light)),
+        inset -1px -1px 1px rgb(255 255 255 / calc(.68 * var(--cc-light)));
+      box-shadow:var(--cc-edge),0 2px 5px -2px var(--cc-shade),0 9px 26px -7px var(--cc-shade) !important;
+      /* 深色输入框只减弱内侧壁纸，保留文字、附件和控件的原始颜色。 */
+      html[data-theme=dark] &[data-composer-overflow]::before,
+      html[data-theme=dark] &[data-composer-body]::before {opacity:calc(var(--cc-alpha) * .48)}
+      /* 斜向高光、内沿和底部反射都留在倒角内。 */
+      &[data-composer-overflow]::after, &[data-composer-body]::after {
+        content:"";
+        border:2px solid transparent;
+        background:
+          radial-gradient(85% 170% at 0 -80%,rgb(255 255 255 / calc(.76 * var(--cc-light))),transparent 82%),
+          radial-gradient(62% 145% at 105% 140%,rgb(255 255 255 / calc(.61 * var(--cc-light))),transparent 78%),
+          linear-gradient(164deg,transparent 32%,rgb(90 105 139 / 5%) 66%,transparent 89%),
+          color-mix(in srgb,var(--cc-bg) var(--cc-input),transparent);
+        background-clip:padding-box;
+        box-shadow:
+          0 0 0 .5px var(--cc-rim),
+          inset 2px 2px 2px -2px rgb(255 255 255 / var(--cc-light)),
+          inset -2px -2px 2px -2px rgb(255 255 255 / calc(.9 * var(--cc-light))),
+          inset 0 -3px 5px -3px var(--cc-shade),
+          inset 0 0 12px rgb(255 255 255 / calc(.53 * var(--cc-light)));
+      }
+      &[data-composer-body]:focus-within, &[data-composer-overflow]:focus-within {
+        box-shadow:var(--cc-edge),0 3px 7px -3px var(--cc-shade),0 14px 32px -5px var(--cc-shade) !important;
+      }
+      @media (prefers-reduced-motion:no-preference) {transition:box-shadow .22s ease}
+      @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+        &[data-composer-overflow]::after, &[data-composer-body]::after {content:none}
+      }
+    }
+  }
+}

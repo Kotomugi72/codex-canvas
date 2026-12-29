@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<title>Codex Canvas</title>
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="wallpaper.css" id="skin">
+<style id="localSkin"></style>
+<style id="vars"></style>
+<script src="model.js" defer></script>
+<script src="panel.js" defer></script>
+</head>
+<body>
+<!-- 预览全部使用本地示例文字，与实际会话无关。 -->
+<header>
+  <img class="mark" src="Mark.png" alt="" width="38" height="38">
+  <b>Codex Canvas</b><span class="sub">壁纸设置</span>
+  <div class="grow"></div>
+  <button id="enabled" class="switch" role="switch" aria-checked="true" title="关闭后恢复 Codex 原有外观，保留连接">启用壁纸 <i></i></button>
+</header>
+<div class="workspace">
+  <section class="left">
+    <div class="row top">
+      <h2>效果预览</h2>
+      <div id="views" class="seg" aria-label="预览模式">
+        <button data-view="home">首页</button><button data-view="chat">对话</button><button data-view="photo">原图</button>
+      </div>
+    </div>
+    <div class="frame" id="frame">
+      <div id="root">
+        <div class="mock" data-app-shell-frame>
+          <aside data-app-shell-leading-sidebar>
+            <div class="lights"><i></i><i></i><i></i></div>
+            <div><i class="icon" data-icon="pen"></i>新对话</div>
+            <div><i class="icon" data-icon="search"></i>搜索</div>
+            <div><i class="icon" data-icon="grid"></i>应用</div>
+            <small>项目</small>
+            <div><i class="icon" data-icon="folder"></i>随手记</div>
+            <div class="chosen">旅行日记</div>
+            <div class="pad">夏日歌单</div>
+            <small>最近</small>
+            <div>给照片配色</div>
+            <div>周末路线规划</div>
+            <div class="settings"><i class="icon" data-icon="settings"></i>设置</div>
+          </aside>
+          <main data-app-shell-main-surface data-app-shell-main-pane>
+            <div class="toolbar"><i class="icon" data-icon="layout"></i><span id="title">新对话</span><strong>···</strong></div>
+            <div id="hello">今天想做点什么？</div>
+            <div id="message" hidden>
+              <div class="bubble">帮我给旅行手记写一段开头。</div>
+              <p>列车沿着湖岸慢慢转弯。窗外的山映在水里，远处有一只蓝色的鸟掠过芦苇。</p>
+              <p>我翻开笔记本，在第一行写下今天的日期。</p>
+            </div>
+            <div class="composerSlot" data-composer-surface-variant="default">
+              <div class="composer" data-composer-body>
+                <span>和 Codex 一起工作</span>
+                <div><b>＋</b><i class="icon" data-icon="folder"></i>随手记 <span class="grow"></span>自动 <i class="send">↑</i></div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+      <img id="original" alt="当前壁纸" hidden>
+    </div>
+    <div class="row details">
+      <div class="info"><b id="name"></b><span id="size"></span></div>
+      <button class="simple" id="defaultImage" hidden>用回内置图</button>
+      <button class="button" id="choose"><i class="icon" data-icon="photo"></i>更换图片</button>
+      <input id="upload" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+  </section>
+  <!-- 所有滑块均可用方向键微调，点击选项即时预览。 -->
+  <section class="right">
+    <div class="row top"><h2 id="wallTitle">共用壁纸设置</h2><button class="simple" id="reset" title="重置两页的全部参数，保留当前图片"><i class="icon" data-icon="reset"></i>恢复默认</button></div>
+    <button id="shared" class="switch" role="switch" aria-checked="true">首页与对话共用设置 <i></i></button>
+    <div id="wallControls"></div>
+    <div class="row fit">取景<div id="fits" class="seg"><button data-fit="cover">铺满</button><button data-fit="contain">完整</button></div></div>
+    <div id="position"></div>
+    <div class="rule"></div>
+    <div id="glass"></div>
+    <div class="row fit">
+      <h2>输入框</h2>
+      <div class="seg" id="materials" role="group" aria-label="输入框材质">
+        <button data-material="frost">磨砂</button><button data-material="liquid">液态玻璃</button>
+      </div>
+    </div>
+    <div id="composerControls"></div>
+  </section>
+</div>
+<footer><i class="status"></i><span id="note" role="status"></span><div class="grow"></div><button id="launch" class="primary">启动 Codex</button></footer>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>

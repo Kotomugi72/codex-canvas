@@ -1,0 +1,117 @@
+/* Canvas 控制面板。外观调节仅影响中间的预览及已连接的客户端。 */
+:root{--line:#25231518;--ink:#2c2c29;--muted:#74746d;--brand:#e57232;--paper:#f8f8f6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--paper);font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button{border:0;background:none;cursor:pointer;border-radius:7px;font:inherit;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:6px 10px}
+button:hover{background:#201c160a}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button svg,.icon{width:16px;height:16px;flex:none;display:inline-flex}
+h2{font-size:14px;font-weight:600;margin:0;letter-spacing:.01em}
+.grow{flex:1}
+.row,header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:66px;padding:0 26px;border-bottom:1px solid var(--line);flex:none}
+header b{font-size:18px;letter-spacing:-.55px}
+.sub{font-size:13px;border-left:1px solid #28281a26;padding-left:14px;margin-left:4px;color:var(--muted)}
+/* 图标本身带透明边距，可见区域约 31 像素，与标题对齐。 */
+.mark{width:38px;height:38px;display:block;flex:none;margin:-3.5px}
+.switch{padding:4px;gap:10px;font-weight:500}
+.switch i{display:flex;justify-content:flex-start;width:34px;background:#cecec9;padding:2px;border-radius:20px}
+.switch i:after{display:block;content:"";width:17px;height:17px;background:white;border-radius:100%;box-shadow:0 1px 3px #0002}
+.switch:is(:hover,:focus-visible) i:after{transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--brand)}
+.switch[aria-checked=true] i:after{transform:translateX(13px)}
+#shared{justify-content:space-between;padding:3px 0;font-weight:400;font-size:12.5px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,31%,355px);flex:1;grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden}
+.left,.right{padding:18px 26px 20px;min-width:0;min-height:0;overflow:auto}
+.left{display:flex;flex-direction:column;justify-content:center}
+.right{background:#ffffffb8;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.top{height:32px;flex:none}
+.seg{display:flex;border-radius:9px;padding:3px;background:#3033280d;align-items:center;gap:1px}
+.seg button{font-size:12px;min-width:51px;padding:4px 12px;border-radius:6px;color:#6b6b64;line-height:18px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #2525131c,0 0 0 1px #28281808;font-weight:500}
+.simple{font-size:12px;color:var(--muted);padding:4px;gap:5px}
+.simple svg{width:14px;height:14px}
+.button{border:1px solid #35322024;background:#fff;padding:7px 12px;box-shadow:0 1px 2px #25231308}
+.button:hover{background:#fcfcfc;border-color:#0003}
+.details{padding-top:16px}
+.info{display:grid;flex:1;min-width:0;gap:3px}
+.info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.info span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.rule{border-bottom:1px solid var(--line);margin:4px 0}
+.slider{display:grid;align-items:center;grid-template-columns:94px 1fr 41px;gap:10px;min-height:37px;font-size:12.5px}
+.slider output{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:#60605c}
+input[type=range]{appearance:none;-webkit-appearance:none;cursor:pointer;border:0;margin:0;width:100%;height:24px;background:linear-gradient(to right,var(--brand) var(--fill),#e6e6e1 var(--fill)) no-repeat center/100% 4px;border-radius:4px;min-width:0}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border-radius:50%;width:15px;height:15px;background:#fff;border:1px solid #0002;box-shadow:0 1px 3px #0003}
+.fit{font-size:12.5px;min-height:33px}
+footer{height:62px;border-top:1px solid var(--line);padding:0 26px;flex:none;color:var(--muted);font-size:12px}
+.primary{background:#2b2c28;color:white;padding:9px 19px;font-weight:550;font-size:13px;min-width:112px;border-radius:9px}
+.primary:hover{background:#40413b}
+.status{width:7px;height:7px;border-radius:50%;background:#a6a69d}
+body[data-state=live] .status{background:#3b9a67}
+body:is([data-state=busy],[data-state=error],[data-state=recover],[data-state=queued]) .status{background:var(--brand)}
+#toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:9px;background:#292926;color:white;box-shadow:0 3px 10px #0001;z-index:9}
+
+/* 预览布局独立于壁纸开关。首页和对话等比缩放，原图可以使用完整的预览区域。 */
+.left{container-type:size}
+.frame{position:relative;width:100%;min-height:250px;isolation:isolate;flex:1;overflow:hidden;border-radius:14px;margin-top:15px;background:#eeeee9;box-shadow:0 3px 12px #4c3b260c,0 1px 2px #29241d0e}
+#frame:has(> #root:not([hidden])){
+  flex:none;align-self:center;min-height:0;
+  width:min(100%,calc((100cqh - 104px) * 2005 / 1016));aspect-ratio:2005 / 1016;
+}
+.frame:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0002;pointer-events:none}
+#original{width:100%;height:100%;object-fit:contain}
+/* 0.1.9 发布的外部样式含额外缩放。此处由面板统一缩放，避免旧样式把画布再缩小一次。 */
+#root{
+  --preview-width:2005px;--preview-height:1016px;width:var(--preview-width);height:var(--preview-height);
+  scale:none!important;position:absolute;transform-origin:top left;
+  --codex-base-surface:#f9f9f7;background:#f9f9f7;color:#2d2d2b;font-size:15px;
+}
+#root::before{position:absolute!important;background-image:var(--preview,url(Default.png))}
+.mock{height:100%;display:flex}
+.mock aside{width:291px;padding:0 10px;display:flex;flex-direction:column}
+.mock aside div{height:32px;display:flex;align-items:center;padding:0 12px;gap:11px}
+.mock .icon,.mock svg{width:17px;height:17px}
+.mock aside .lights{height:43px;gap:8px}
+.lights i{border-radius:50%;width:14px;height:14px;background:#ff6257}
+.lights i:nth-child(2){background:#ffbe39}
+.lights i:last-child{background:#29c840}
+.mock aside small{padding:20px 12px 8px;color:#666660}
+.mock .settings{margin-top:auto;margin-bottom:16px}
+.mock aside :is(.pad,.chosen){padding-left:44px}
+.chosen{background:#3030220d;border-radius:10px}
+.mock main{flex:1;position:relative;border-left:1px solid #0000000d;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:23px}
+.toolbar{position:absolute;top:0;left:0;width:100%;height:44px;font-size:14px;display:flex;align-items:center;gap:9px;padding:0 16px}
+.toolbar strong{margin-left:auto}
+/* 首页选中「新对话」，项目选择条和输入框始终在底部。 */
+#hello{font-size:28px;font-weight:500;transform:translateY(-30px)}
+#root:has(#hello:not([hidden])){
+  & .toolbar{display:none}
+  & .chosen{background:transparent}
+  & .lights + div{background:#3030220d;border-radius:9px}
+  & .composerSlot::before{
+    content:"此计算机　　　 选择项目";display:block;padding:11px 16px 14px;margin:0 14px -5px;
+    border-radius:15px 15px 0 0;background:#efefede6;
+  }
+}
+.composerSlot{position:absolute;bottom:9px;width:736px}
+.composer{position:relative;overflow:hidden;border-radius:24px;background:var(--composer-layout-surface-fill,white);backdrop-filter:var(--composer-layout-surface-backdrop-filter,none);box-shadow:0 1px 6px #0000000c,0 0 0 1px #0002;padding:12px 13px 9px}
+/* 仅裁切设置窗口的缩略图，不对客户端的附件和弹出菜单设裁切。 */
+#root .mock .composer[data-composer-body]::before{
+  background-image:var(--preview,url(Default.png));background-attachment:scroll;
+  left:var(--preview-left);top:var(--preview-top);width:var(--preview-width);height:var(--preview-height);border-radius:0;
+  filter:blur(var(--cc-input-blur)) saturate(1.55)
+}
+#root .mock .composer[data-composer-body]::after{backdrop-filter:none}
+.composer>span{color:#70706a}
+.composer div{display:flex;align-items:center;gap:10px;margin-top:25px;color:#393935}
+.composer b{font-size:26px;font-weight:400}
+.send{display:grid;place-items:center;border-radius:50%;width:28px;height:28px;background:var(--ink);color:white;font:18px/1 system-ui}
+/* 只有面板的对话缩略图铺满衬底，实际 Codex 窗口保留两侧渐隐。 */
+#frame #root .mock main:has(#message[data-turn-transcript]){background:var(--cc-paper,transparent)!important}
+#message{width:736px;line-height:1.65;margin:72px 0 auto}
+#message .bubble{background:#2d2d2b10;max-width:max-content;border-radius:19px;padding:9px 15px;margin:16px 0 30px auto}
+@media(max-height:680px){header{height:56px}footer{height:54px}.left,.right{padding-top:11px;padding-bottom:11px}.slider{min-height:32px}.right{gap:5px}.details{padding-top:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

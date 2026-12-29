@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Canvas · 对话阅读对照</title>
+<link rel="stylesheet" href="../Resources/wallpaper.css">
+<script src="../Resources/model.js"></script>
+<style id="vars"></style>
+<style>
+/* 示例只复现窗口布局。壁纸、侧栏和输入框直接使用发布版的样式。 */
+:root{--codex-base-surface:#f9f9f7;--ink:#2d2d2b;--lift:#fff;--link:#82492d;--line:#24242119;--muted:#5a5956;color-scheme:light}
+:root[data-theme=dark]{--codex-base-surface:#1b1b1a;--ink:#f5f4f0;--lift:#454543;--link:#ffcea8;--line:#ffffff23;--muted:#e0deda;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--codex-base-surface);color:var(--ink);font:14px/1.65 -apple-system,"PingFang SC",sans-serif}
+button,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--link)}
+button{border:0;border-radius:9px;padding:5px 13px;background:none}
+button[aria-pressed=true]{background:var(--lift);box-shadow:0 1px 4px #0002}
+header,.row,nav,label{display:flex;align-items:center;gap:12px}
+header{position:relative;z-index:1;height:66px;padding:0 24px;gap:22px;border-bottom:1px solid var(--line);background:var(--codex-base-surface)}
+header img{width:38px;margin-right:-14px}
+header b{font-size:17px;margin-right:auto}
+nav{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:11px;padding:3px;gap:2px}
+label{font-size:13px}output{width:36px;font-variant-numeric:tabular-nums}
+#root{height:calc(100svh - 66px);min-height:500px;display:flex;overflow:hidden}
+#root::before,[data-composer-overflow]::before{background-image:url(../Resources/Default.png)}
+main,aside,.backing,[role=tabpanel],[data-app-shell-main-pane]{display:flex;flex-direction:column;min-height:0}
+main,.backing,[role=tabpanel],[data-app-shell-main-pane]{flex:1;min-width:0}
+[hidden]{display:none!important}
+main{flex-direction:row}
+aside{flex:0 0 clamp(208px,15%,290px);padding:14px;color:var(--muted);border-right:1px solid var(--line)}
+.lights{font-size:13px;line-height:1;color:#ff6159;letter-spacing:8px;text-shadow:21px 0 #ffbe30,42px 0 #2bc840}
+h1{font-size:21px;margin:24px 8px 13px}
+aside p{margin:1px 0;padding:5px 9px;border-radius:9px}
+aside small{margin:24px 9px 8px}
+.chosen,.bubble{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.row{padding:7px 16px;min-height:45px;justify-content:space-between;font-weight:500}
+.thread-scroll-container{flex:1;overflow:auto;scrollbar-width:none;padding:0 22px}
+article,.input{width:min(100%,736px);margin:auto}
+article{padding:24px 0 16px;line-height:1.75}
+.bubble{width:fit-content;max-width:85%;padding:8px 16px;border-radius:20px;margin:0 0 30px auto}
+article p{margin:16px 0}
+ul{padding-left:22px}
+li{padding-bottom:9px}
+.file{color:var(--link)}
+.icons{letter-spacing:4px;opacity:.7}
+.input{margin:8px auto 14px;width:min(736px,100% - 28px)}
+[data-composer-overflow]{position:relative;border-radius:23px;padding:13px 14px 10px;box-shadow:0 0 0 1px var(--line)}
+.input .row{font-size:13px;padding:0;margin-top:18px;min-height:26px;font-weight:400}
+.input b{font-size:20px;font-weight:400;margin-right:auto}
+.wave{background:var(--ink);color:var(--codex-base-surface);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:11px}
+.hint{opacity:.58}
+/* 和客户端一样，右侧外框与标签容器共用同一个背景变量。 */
+aside[data-app-shell-focus-area]{flex-basis:clamp(310px,21%,385px);padding:0;border:0;border-left:1px solid var(--line);color:var(--ink)}
+.backing{background:var(--app-shell-panel-background,var(--codex-base-surface))}
+.backing article{padding-top:20px}
+.backing .thread-scroll-container{padding:0 15px}
+.backing .row{padding-bottom:0}
+aside .row:first-child{border-bottom:1px solid var(--line)}
+pre{margin:16px;font-size:13px}
+@media(max-width:1080px){header{gap:12px;padding:0 12px}header img{margin-right:-8px}header b{font-size:14px}button{padding:5px 9px}input{width:90px}aside:first-child{display:none}}
+@media(max-width:820px){header{min-height:88px;height:auto;flex-wrap:wrap;justify-content:center;padding:8px}header b,header img{display:none}#root{height:calc(100svh - 96px)}main{flex-direction:column}aside[data-app-shell-focus-area]{flex-basis:45%;border-top:1px solid var(--line)}article{padding-top:4px}}
+/* 仅对照模式模拟 0.1.7 的文字阴影、无遮罩主区与右栏实色填充。 */
+@layer comparison {
+body.old #root [data-app-shell-main-pane]{background-image:none!important}
+body.old #root [data-markdown-text-style]{text-shadow:0 1px 4px color-mix(in srgb,var(--cc-bg) 55%,transparent)}
+body.old #root aside[data-app-shell-focus-area]{--app-shell-panel-background:var(--codex-base-surface)!important;background:transparent!important;backdrop-filter:none!important}
+}
+</style>
+<header>
+  <img src="../Resources/Mark.png" alt=""><b>Codex Canvas</b>
+  <nav aria-label="版本"><button id="before">调整前</button><button id="after" aria-pressed="true">调整后</button></nav>
+  <label>正文衬底<input type="range" value="42" id="paper"><output>42%</output></label>
+  <nav aria-label="右栏"><button id="chat" aria-pressed="true">侧边对话</button><button id="file">文件预览</button></nav>
+  <button id="theme">深色</button>
+</header>
+<!-- 下方全为本地示例，不加载历史消息。 -->
+<div id="root">
+  <aside data-app-shell-leading-sidebar>
+    <div class="lights">●</div><h1>Codex</h1>
+    <p>✎　新对话</p><p>⌕　搜索</p>
+    <small>项目</small><p>▾　旅行手记</p>
+    <p class="chosen">　　湖边的清晨</p><p>　　整理沿途的录音</p><p>　　归途的列车</p>
+    <small>最近</small><p>春天的照片</p><p>周末的散步路线</p><p>给手账选配色</p>
+  </aside>
+  <main data-app-shell-main-surface>
+    <div data-app-shell-main-pane>
+      <div class="row">湖边的清晨 ﹀<span>···</span></div>
+      <div class="thread-scroll-container"><article data-turn-transcript>
+        <div class="bubble">想把湖边的那段经历写进旅行手记，帮我整理一下。</div>
+        <div data-markdown-text-style="assistant-message">
+          <p>可以从清晨的第一班车写起，把视线从车窗慢慢移到湖面。</p>
+          <p><b>六月，清晨的湖岸</b></p>
+          <p>列车沿着湖岸转了一个弯。雾贴着水面，车窗里映出对岸的山。下车后才听见鸟叫，一声很近，另一声从芦苇深处传来。</p>
+          <p>沿途有三处细节值得留下。</p>
+          <ul><li><b>车站</b>　站牌的影子落在长椅上，刚好遮住半张车票。</li>
+          <li><b>湖边</b>　水面很静，能看见云从倒影里经过。</li>
+          <li><b>回程</b>　路过桥下时，又听见那两声鸟鸣。</li></ul>
+          <p class="file">▱ 旅行笔记　 ·　 ▱ 沿途录音</p>
+        </div><div class="icons">▢　♡　···</div>
+      </article></div>
+      <div class="input" data-composer-surface-variant="default" data-composer-overflow>
+        <div data-composer-body><div class="hint">和 Codex 一起工作</div><div class="row"><b>＋</b>自动　 ♩ <span class="wave">ⅠⅡⅠ</span></div></div>
+      </div>
+    </div>
+    <aside data-app-shell-focus-area="right-panel">
+      <div class="row"><span id="tab">湖边的录音　 ×</span><span>＋　 ◫</span></div>
+      <div class="backing"><div class="backing">
+        <div role="tabpanel" data-app-shell-tab-panel-controller="right" data-tab-id="sidechat:sample">
+          <div class="thread-scroll-container"><article data-turn-transcript>
+            <div class="bubble">哪段录音适合放在开头？</div>
+            <div data-markdown-text-style="assistant-message">我会选第一段。<b>先有风声，再听见鸟鸣</b>，和手记里从车站走向湖边的顺序一致。
+            <p>第二段留在结尾。桥下的回声能让读者想起开头那一声鸟叫。</p>
+            <p class="file">▱ 湖岸清晨　 ·　 ▱ 桥下回声</p></div>
+          </article></div>
+        </div>
+        <div role="tabpanel" data-app-shell-tab-panel-controller="right" data-tab-id="file:notes" hidden inert aria-hidden="true">
+          <pre>01   # 湖边的清晨
+
+02   车站 · 06:15
+03   湖畔 · 07:20
+04   石桥 · 09:10</pre>
+        </div>
+      </div></div>
+    </aside>
+  </main>
+</div>
+<script>
+// 复用输入框布局和当前这组壁纸数值。调整只在当前示例生效。
+const $=id=>document.getElementById(id);
+const [conversation,fileView]=document.querySelectorAll('[role=tabpanel]');
+conversation.append(document.querySelector('.input').cloneNode(true));
+function sync(){
+  const reading=Number($('paper').value);
+  document.querySelector('output').value=reading+'%';
+  $('vars').textContent=CanvasModel.variables({common:{opacity:85,blur:10,side:30,sideBlur:10,input:0,inputBlur:10,reading}});
+}
+function group(first,second,change){
+  for (const id of [first,second]) $(id).onclick=()=>{
+    for (const name of [first,second]) $(name).setAttribute('aria-pressed',id===name);
+    change(id===first);
+  };
+}
+group('before','after',old=>{document.body.classList.toggle('old',old);$('paper').disabled=old});
+group('chat','file',chat=>{
+  $('tab').textContent=chat?'湖边的录音　 ×':'旅行笔记.md　 ×';
+  for(const el of [conversation,fileView]){
+    el.hidden=el.inert=(el===conversation)!==chat;
+    el.setAttribute('aria-hidden',String(el.hidden));
+  }
+});
+$('theme').onclick=()=>{
+  const dark=document.documentElement.dataset.theme!=='dark';
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('theme').textContent=dark?'浅色':'深色';
+};
+$('paper').oninput=sync;
+sync();
+</script>
+</html>

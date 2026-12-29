@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh" data-codex-window-type="electron">
+<meta charset="utf-8">
+<title>Canvas 本地窗口验收</title>
+<style>
+/* 复现客户端的层叠关系，不需要使用真实对话或加载网络资源。 */
+:root{--codex-base-accent:#ee7c37;--codex-base-surface:#f9f9f7;--color-surface:var(--codex-base-surface)}
+body{margin:0;font:15px system-ui;color:#2d2d2b}
+#root,[data-app-shell-frame],[data-app-shell-workspace-row]{height:100vh}
+[data-app-shell-frame]{background:#ededeb}
+[data-app-shell-workspace-row]{position:relative;isolation:isolate;display:flex}
+aside{position:relative;width:20%;box-sizing:border-box;padding:24px 14px;border-right:1px solid #0002}
+/* 复现桌面端左栏伸到主区下面的 1rem 衬底，主区透明后不应露出这段填色。 */
+.app-shell-left-panel{--radius-2xl:1rem;background:transparent;overflow:visible}
+[data-codex-window-type=electron]:not([data-codex-window-chrome=application-menu]) .app-shell-left-panel::after{
+  content:"";position:absolute;inset:0 calc(-1 * var(--radius-2xl)) 0 auto;width:var(--radius-2xl);
+  background:inherit;pointer-events:none
+}
+main{isolation:isolate;position:relative;flex:1;background:var(--color-surface)}
+/* macOS 背板用 before 填色、after 画边，工作区标签模式还会有独立的底板。 */
+[data-app-shell-surface-backing]{position:absolute;inset:0 0 0 20%;pointer-events:none}
+[data-app-shell-surface-backing]::before,[data-app-shell-surface-backing]::after{content:"";position:absolute;inset:0}
+[data-app-shell-surface-backing]::before{background:var(--color-surface);z-index:-1}
+[data-app-shell-surface-backing]::after{outline:1px solid #0001;z-index:45}
+.workspace{height:100%;isolation:isolate;position:relative}
+.tabs .workspace::before{content:"";position:absolute;inset:38px 0 0;z-index:-1;background:var(--color-surface)}
+.electron-opaque .dashboard-data-surface{background:#f9f9f7}
+header{position:absolute;inset:16px auto auto 20px}
+p{position:absolute;bottom:42px;left:18%}
+footer{position:absolute;bottom:20px;left:14%;width:72%}
+[data-composer-body]{position:relative;border-radius:18px;padding:18px;height:64px;background:var(--composer-layout-surface-fill,#fff);
+backdrop-filter:var(--composer-layout-surface-backdrop-filter,none);box-shadow:0 0 0 1px #0002}
+</style>
+<div id="root"><div class="dashboard-data-surface"><div data-app-shell-frame>
+  <div data-app-shell-workspace-row>
+    <aside class="app-shell-left-panel"><div data-sidebar-navigation-root>新对话</div></aside>
+    <div data-app-shell-surface-backing aria-hidden="true"></div>
+    <main data-app-shell-main-surface="default">
+      <div class="workspace"><div data-app-shell-main-pane>
+        <div hidden data-app-shell-active-page="false"><i data-turn-transcript></i></div>
+        <header>Codex Canvas</header>
+        <p>滚动时位于输入框后方的示例文字</p>
+        <footer data-thread-composer-backdrop><div data-composer-surface-variant="default">
+          <div data-composer-body>询问任何问题</div>
+        </div></footer>
+      </div></div>
+    </main>
+  </div>
+</div></div></div>
+</html>

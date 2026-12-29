@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-codex-window-type="electron">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex Canvas · 输入框预览</title>
+<style>
+/* 这是可输入的离线样例，原生控件仅作示意。 */
+*{box-sizing:border-box}
+:root{color-scheme:light;--codex-base-surface:#f9f9f7;--ink:#2d2d2b;--quiet:#605e5c;--line:#1815131c;--lift:#fff;--accent:#8853ec}
+:root[data-theme=dark]{color-scheme:dark;--codex-base-surface:#19191a;--ink:#f5f4f1;--quiet:#dedcd7;--line:#ffffff28;--lift:#454548;--accent:#a67df2}
+body{margin:0;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;line-height:1}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+svg{display:block;width:19px;height:19px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#root{height:100svh;min-height:340px;display:flex;flex-direction:column}
+main,header,footer{padding:0 24px}
+header,footer{display:flex;gap:14px;align-items:center;background:color-mix(in srgb,var(--codex-base-surface) 90%,transparent);backdrop-filter:blur(22px)}
+header{height:68px;border-bottom:1px solid var(--line)}
+header img{width:40px;display:block;margin-left:-5px;margin-right:-8px}
+header strong{font-size:17px;letter-spacing:-.6px;white-space:nowrap}
+.group{display:flex;gap:2px;background:color-mix(in srgb,var(--ink) 6%,transparent);padding:3px;border-radius:11px;margin-left:auto}
+.group button{font-size:13px;padding:8px 15px;border-radius:8px}
+button[aria-pressed=true]{background:var(--lift);box-shadow:0 1px 4px #17171120}
+#theme{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+#theme:hover{background:var(--line)}
+html[data-theme=dark] .moon,html[data-theme=light] .sun{display:none}
+main{flex:1;min-height:0;position:relative;display:flex;justify-content:center}
+.thread{width:min(736px,100%);overflow:auto;scrollbar-width:none;mask-image:linear-gradient(transparent,#000 42px,#000)}
+.copy{font-size:14px;line-height:1.85;padding-top:max(38px,calc(100svh - 448px));padding-bottom:160px}
+.copy p{margin:18px 0}
+.copy p:first-child{display:table;margin:0 0 28px auto;background:color-mix(in srgb,var(--accent) 13%,var(--codex-base-surface));border-radius:20px;padding:8px 16px}
+.copy p:last-child{margin-bottom:0}
+.slot{position:absolute;bottom:24px;width:min(736px,100% - 48px);pointer-events:auto}
+.slot:before{position:absolute;content:"";pointer-events:none;top:50%;left:50%;width:100vw;transform:translateX(-50%);bottom:-24px;background:linear-gradient(transparent,color-mix(in srgb,var(--codex-base-surface) 52%,transparent))}
+[data-composer-surface-variant]{position:relative;z-index:10;background-color:var(--composer-layout-surface-fill);backdrop-filter:var(--composer-layout-surface-backdrop-filter);box-shadow:0 0 0 1px #41404012,0 2px 9px #1111;border-radius:23px;padding:13px 8px 8px;cursor:text}
+[data-composer-body]{position:relative;z-index:10}
+textarea{display:block;width:100%;resize:none;min-height:40px;max-height:110px;padding:2px 5px;border:0;background:transparent;outline:none;line-height:22px;field-sizing:content}
+textarea::placeholder{color:var(--quiet);opacity:.84}
+.tools,.tools span{display:flex;align-items:center;gap:10px}
+.tools{height:30px;margin-top:9px;font-size:13px;user-select:none;line-height:1}
+.tools span{justify-content:center;width:28px;height:28px;border-radius:50%}
+.tools .model{margin-left:auto;gap:5px;width:auto;white-space:nowrap}
+.model svg{width:15px;height:15px;fill:currentColor}
+.tools .voice{background:var(--accent);color:#fff}
+.tools small{font-size:13px;color:var(--quiet)}
+footer{min-height:62px;font-size:12px;color:var(--quiet);border-top:1px solid var(--line);flex-wrap:wrap;padding-block:10px}
+footer label{display:flex;align-items:center;gap:8px}
+input{accent-color:var(--ink);width:clamp(80px,13vw,155px);cursor:pointer}
+output{font-variant-numeric:tabular-nums;min-width:38px}
+.help{margin-left:auto}
+@media(max-width:625px){header,footer,main{padding-inline:12px}header{gap:6px;height:55px}header strong{font-size:15px}.group button{font-size:12px;padding-inline:9px}.slot{width:calc(100% - 24px);bottom:15px}.tools{gap:5px}.tools small,.help{display:none}.copy{font-size:13px}footer{gap:6px;justify-content:space-around}footer label{gap:3px}input{width:18vw}.slot:before{bottom:-15px}}
+</style>
+<link rel="stylesheet" href="../Resources/wallpaper.css">
+<style id="art">#root::before,#root [data-composer-surface-variant=default][data-composer-overflow]::before{background-image:url(../Resources/Default.png)}</style>
+<style id="vars"></style>
+</head>
+<body>
+<div id="root">
+  <header>
+    <img src="../Resources/Mark.png" alt="">
+    <strong>Codex Canvas</strong>
+    <div class="group" aria-label="输入框材质">
+      <button id="frost" aria-pressed="false">磨砂</button><button id="liquid" aria-pressed="true">液态玻璃</button>
+    </div>
+    <button id="theme" aria-label="切换深浅外观" title="切换深浅外观"><svg viewBox="0 0 24 24" class="moon"><path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+  </header>
+  <main data-app-shell-main-surface>
+    <section class="thread" data-turn-transcript aria-label="示例对话">
+      <div class="copy">
+        <p>帮我写一段清晨的校园。</p>
+        <p>校门口的面包店刚开门，玻璃上还蒙着一层雾。</p>
+        <p>走廊尽头的窗户开了一条缝。风把窗帘吹起来，露出窗台上一枚蓝色的羽毛。</p>
+        <p>她停下脚步，听见楼上传来熟悉的双簧管声。</p>
+        <p>一只鸟掠过操场，光落在她的鞋尖上。</p>
+      </div>
+    </section>
+    <div class="slot" data-thread-composer-backdrop>
+      <div data-composer-surface-variant="default" data-composer-overflow="auto">
+        <div data-composer-body>
+          <textarea placeholder="和 Codex 一起工作" rows="1" aria-label="本地输入预览"></textarea>
+          <div class="tools" aria-hidden="true">
+            <span><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></span><small>帮我批准</small>
+            <span class="model"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8L20 9h-8z"/></svg>GPT-6.3 Astra <small>Max</small></span>
+            <span><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="12" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg></span>
+            <span class="voice"><svg viewBox="0 0 24 24"><path d="M4 10v4m4-9v14m4-11v8m4-10v12m4-8v4"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <label>不透明度<input type="range" id="input" min="0" max="100" value="70"><output for="input"></output></label>
+    <label>模糊<input type="range" id="inputBlur" min="0" max="36" value="36"><output for="inputBlur"></output></label>
+    <span class="help">可滚动和试打 · 仅本地预览</span>
+  </footer>
+</div>
+<script src="../Resources/model.js"></script>
+<script>
+// 本页调用正式的布局模型，输入内容仅在本页停留。
+const one=s=>document.querySelector(s);
+const layout={liquid:true,opacity:75,blur:7,x:50,y:44};
+function paint(){
+  for (const range of document.querySelectorAll('input')) {
+    layout[range.id]=+range.value;
+    range.nextElementSibling.value=range.value+(range.id==='input'?'%':' px');
+  }
+  one('#liquid').setAttribute('aria-pressed',layout.liquid);
+  one('#frost').setAttribute('aria-pressed',!layout.liquid);
+  one('#vars').textContent=CanvasModel.variables({common:layout});
+}
+one('#liquid').onclick=()=>{layout.liquid=true;paint()};
+one('#frost').onclick=()=>{layout.liquid=false;paint()};
+one('#theme').onclick=()=>{
+  const root=document.documentElement;
+  root.dataset.theme=root.dataset.theme==='light'?'dark':'light';
+};
+one('[data-composer-body]').onclick=()=>one('textarea').focus();
+for(const el of document.querySelectorAll('input'))el.oninput=paint;
+paint();
+</script>
+</body>
+</html>
